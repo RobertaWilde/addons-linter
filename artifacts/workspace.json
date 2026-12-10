@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid76692",
+  "B": "/home/dev/feedback/uid76692",
+  "sha": "27a8b6af211f767169ecffb39b47d508e442d526",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "mozilla",
+    "repo": "addons-linter",
+    "sha": "27a8b6af211f767169ecffb39b47d508e442d526"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "addons-linter",
+    "cloneUrl": "https://github.com/RobertaWilde/addons-linter.git"
+  },
+  "at": "2026-12-10T04:08:39.126Z"
+}

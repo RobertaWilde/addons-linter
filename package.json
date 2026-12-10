@@ -23,6 +23,7 @@
     "test-integration": "jest --runInBand --config=jest.integration.config.js",
     "test-integration-linter": "npm run test-integration -- tests/integration/addons-linter",
     "test-integration:production": "node tests/integration/run-as-production-env.js test-integration tests/integration/addons-linter",
+    "bench:permission-audit": "NODE_PATH=src:vendor node scripts/bench-permission-audit.js",
     "lint": "npm run eslint",
     "prettier": "prettier --write '**'",
     "prettier-ci": "prettier --list-different '**' || (echo '\n\nThis failure means you did not run `npm run prettier-dev` before committing\n\n' && exit 1)",

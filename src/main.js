@@ -1,6 +1,11 @@
 import { getConfig } from 'cli';
 import Linter from 'linter';
 import log from 'logger';
+import {
+  auditExtensionPermissions,
+  auditPermissions,
+  PermissionAuditor,
+} from 'permission-audit';
 
 export function isRunFromCLI(_module = module) {
   return require.main === _module;
@@ -21,4 +26,9 @@ export default {
   Linter,
   createInstance,
   isRunFromCLI,
+  auditExtensionPermissions,
+  auditPermissions,
+  PermissionAuditor,
 };
+
+export { auditExtensionPermissions, auditPermissions, PermissionAuditor };

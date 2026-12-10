@@ -100,6 +100,33 @@ linter.run()
 }
 ```
 
+### Permission Audit Component
+
+In addition to manifest schema validation, addons-linter ships a standalone
+permission audit component that checks whether requested permissions match the
+extension's declared purpose. It gives accurate conclusions for single-purpose,
+multi-purpose, permission-superset (over-privileged) and dynamically-requested
+(`optional_permissions` / `permissions.request`) extensions, survives tampered
+manifests, obfuscated code and missing fields without crashing, keeps audit
+state under hard caps and is safe under multi-threaded (worker) review.
+
+```js
+import { auditExtensionPermissions } from 'permission-audit';
+
+const report = auditExtensionPermissions({ manifest, files });
+// report.classification: 'single_purpose' | 'multi_purpose' |
+//                        'permission_superset' | 'dynamic' | 'unknown'
+// report.decision:      'allow' | 'review' | 'reject'
+// report.rejections / report.rejectionCodes: observable rejection reasons
+```
+
+The same component is available as `linter.auditPermissions(options)` and via
+the `permission-auditor` and `audit/permissions` entry points. See
+[`docs/permission-audit.md`](docs/permission-audit.md) for the full API,
+classification policy, caps, concurrency model and the
+`npm run bench:permission-audit` overhead budget (ratio ≤ 1.1 vs the legacy
+manifest parse path).
+
 ## Development
 
 If you'd like to help us develop the addons-linter, that's great! It's pretty easy to get started, you just need Node.js installed on your machine.

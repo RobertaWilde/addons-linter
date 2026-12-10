@@ -32,6 +32,7 @@ import JSONScanner from 'scanners/json';
 import LangpackScanner from 'scanners/langpack';
 import { MINER_BLOCKLIST } from 'miner_blocklist';
 import Dispensary from 'dispensary';
+import { auditExtensionPermissions } from 'permission-audit';
 
 export default class Linter {
   constructor(config) {
@@ -329,6 +330,81 @@ export default class Linter {
     }
     this.addonMetadata.totalScannedFileSize = 0;
     return this.addonMetadata;
+  }
+
+  /**
+   * Run the permission audit component against this review package.
+   *
+   * The review pipeline can call this directly after (or instead of) the
+   * regular scan. When `manifest`/`files` are omitted the method reads the
+   * package through the linter's IO layer. The underlying auditor never
+   * throws on hostile input and always returns a structured report with
+   * observable `decision`/`classification`/`rejections` fields.
+   *
+   * @param {object} [options]
+   * @param {object|string|null} [options.manifest] Parsed manifest or JSON text.
+   * @param {Array|object|null} [options.files] `{ path, source }[]` or map.
+   * @param {boolean} [options.readCodeFiles=true] Read code files from IO when needed.
+   * @returns {Promise<import('./permission-audit/index.js').AuditReport>}
+   */
+  async auditPermissions(options = {}) {
+    const {
+      manifest = null,
+      files = null,
+      readCodeFiles = true,
+      ...auditOptions
+    } = options;
+
+    let manifestInput = manifest;
+    let filesInput = files;
+
+    if (manifestInput === null && this.io) {
+      try {
+        const packageFiles = await this.io.getFiles();
+        if (
+          Object.prototype.hasOwnProperty.call(
+            packageFiles,
+            constants.MANIFEST_JSON
+          )
+        ) {
+          manifestInput = await this.io.getFileAsString(
+            constants.MANIFEST_JSON
+          );
+        }
+        if (filesInput === null && readCodeFiles) {
+          filesInput = await this._collectAuditCodeFiles(packageFiles);
+        }
+      } catch (error) {
+        log.debug(
+          `auditPermissions could not read package input: ${error?.message || error}`
+        );
+      }
+    }
+
+    return auditExtensionPermissions(
+      { manifest: manifestInput, files: filesInput },
+      auditOptions
+    );
+  }
+
+  async _collectAuditCodeFiles(packageFiles) {
+    const codeExtensionRe = /\.(?:js|mjs|cjs|jsx|ts|tsx|html|htm|xhtml)$/i;
+    const MAX_AUDIT_IO_FILES = 200;
+    const collected = [];
+    const filenames = Object.keys(packageFiles)
+      .filter((filename) => codeExtensionRe.test(filename))
+      .slice(0, MAX_AUDIT_IO_FILES);
+    for (const filename of filenames) {
+      try {
+        const source = await this.io.getFileAsString(filename);
+        collected.push({ path: filename, source });
+      } catch (error) {
+        log.debug(
+          `auditPermissions skipped unreadable file ${filename}: ${error?.message || error}`
+        );
+      }
+    }
+    return collected;
   }
 
   async checkFileExists(filepath, _lstat = lstat) {
